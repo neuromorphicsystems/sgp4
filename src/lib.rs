@@ -50,6 +50,7 @@ use num_traits::Float;
 
 mod deep_space;
 mod gp;
+mod math;
 mod model;
 mod near_earth;
 mod propagator;
@@ -205,21 +206,26 @@ impl Orbit {
         } else {
             let mean_motion = {
                 // a₁ = (kₑ / n₀)²ᐟ³
-                let a1 = (geopotential.ke / kozai_mean_motion).powf(2.0 / 3.0);
+                let a1 = math::powf(geopotential.ke / kozai_mean_motion, 2.0 / 3.0);
 
                 //      3      3 cos²I₀ - 1
                 // p₀ = - J₂ ---------------
                 //      4       (1 − e₀²)³ᐟ²
-                let p0 = 0.75 * geopotential.j2 * (3.0 * inclination.cos().powi(2) - 1.0)
-                    / (1.0 - eccentricity.powi(2)).powf(3.0 / 2.0);
+                let p0 =
+                    0.75 * geopotential.j2 * (3.0 * math::powi(math::cos(inclination), 2) - 1.0)
+                        / math::powf(1.0 - math::powi(eccentricity, 2), 3.0 / 2.0);
 
                 // 𝛿₁ = p₀ / a₁²
-                let d1 = p0 / a1.powi(2);
+                let d1 = p0 / math::powi(a1, 2);
 
                 // 𝛿₀ = p₀ / (a₁ (1 - ¹/₃ 𝛿₁ - 𝛿₁² - ¹³⁴/₈₁ 𝛿₁³))²
                 let d0 = p0
-                    / (a1 * (1.0 - d1.powi(2) - d1 * (1.0 / 3.0 + 134.0 * d1.powi(2) / 81.0)))
-                        .powi(2);
+                    / math::powi(
+                        a1 * (1.0
+                            - math::powi(d1, 2)
+                            - d1 * (1.0 / 3.0 + 134.0 * math::powi(d1, 2) / 81.0)),
+                        2,
+                    );
 
                 //         n₀
                 // n₀" = ------
@@ -295,16 +301,16 @@ impl Constants {
             Err(OutOfRangeEpochEccentricity(orbit_0.eccentricity))
         } else {
             // p₁ = cos I₀
-            let p1 = orbit_0.inclination.cos();
+            let p1 = math::cos(orbit_0.inclination);
 
             // p₂ = 1 − e₀²
-            let p2 = 1.0 - orbit_0.eccentricity.powi(2);
+            let p2 = 1.0 - math::powi(orbit_0.eccentricity, 2);
 
             // k₆ = 3 p₁² - 1
-            let k6 = 3.0 * p1.powi(2) - 1.0;
+            let k6 = 3.0 * math::powi(p1, 2) - 1.0;
 
             // a₀" = (kₑ / n₀")²ᐟ³
-            let a0 = (geopotential.ke / orbit_0.mean_motion).powf(2.0 / 3.0);
+            let a0 = math::powf(geopotential.ke / orbit_0.mean_motion, 2.0 / 3.0);
 
             // p₃ = a₀" (1 - e₀)
             let p3 = a0 * (1.0 - orbit_0.eccentricity);
@@ -326,7 +332,7 @@ impl Constants {
                     // s = p₅ / aₑ + 1
                     p5 / geopotential.ae + 1.0,
                     // p₆ = ((120 - p₅) / aₑ)⁴
-                    ((120.0 - p5) / geopotential.ae).powi(4),
+                    math::powi((120.0 - p5) / geopotential.ae, 4),
                 )
             };
 
@@ -334,16 +340,16 @@ impl Constants {
             let xi = 1.0 / (a0 - s);
 
             // p₇ = p₆ ξ⁴
-            let p7 = p6 * xi.powi(4);
+            let p7 = p6 * math::powi(xi, 4);
 
             // η = a₀" e₀ ξ
             let eta = a0 * orbit_0.eccentricity * xi;
 
             // p₈ = |1 - η²|
-            let p8 = (1.0 - eta.powi(2)).abs();
+            let p8 = (1.0 - math::powi(eta, 2)).abs();
 
             // p₉ = p₇ / p₈⁷ᐟ²
-            let p9 = p7 / p8.powf(3.5);
+            let p9 = p7 / math::powf(p8, 3.5);
 
             // C₁ = B* p₉ n₀" (a₀" (1 + ³/₂ η² + e₀ η (4 + η²))
             //      + ³/₈ J₂ ξ k₆ (8 + 3 η² (8 + η²)) / p₈)
@@ -352,14 +358,14 @@ impl Constants {
                     * orbit_0.mean_motion
                     * (a0
                         * (1.0
-                            + 1.5 * eta.powi(2)
-                            + orbit_0.eccentricity * eta * (4.0 + eta.powi(2)))
+                            + 1.5 * math::powi(eta, 2)
+                            + orbit_0.eccentricity * eta * (4.0 + math::powi(eta, 2)))
                         + 0.375 * geopotential.j2 * xi / p8
                             * k6
-                            * (8.0 + 3.0 * eta.powi(2) * (8.0 + eta.powi(2)))));
+                            * (8.0 + 3.0 * math::powi(eta, 2) * (8.0 + math::powi(eta, 2)))));
 
             // p₁₀ = (a₀" p₂)⁻²
-            let p10 = 1.0 / (a0 * p2).powi(2);
+            let p10 = 1.0 / math::powi(a0 * p2, 2);
 
             // β₀ = p₂¹ᐟ²
             let b0 = p2.sqrt();
@@ -371,22 +377,23 @@ impl Constants {
             let p12 = 0.5 * p11 * geopotential.j2 * p10;
 
             // p₁₃ = - ¹⁵/₃₂ J₄ p₁₀² n₀"
-            let p13 = -0.46875 * geopotential.j4 * p10.powi(2) * orbit_0.mean_motion;
+            let p13 = -0.46875 * geopotential.j4 * math::powi(p10, 2) * orbit_0.mean_motion;
 
             // p₁₄ = - p₁₁ p₁ + (¹/₂ p₁₂ (4 - 19 p₁²) + 2 p₁₃ (3 - 7 p₁²)) p₁
             let p14 = -p11 * p1
-                + (0.5 * p12 * (4.0 - 19.0 * p1.powi(2)) + 2.0 * p13 * (3.0 - 7.0 * p1.powi(2)))
+                + (0.5 * p12 * (4.0 - 19.0 * math::powi(p1, 2))
+                    + 2.0 * p13 * (3.0 - 7.0 * math::powi(p1, 2)))
                     * p1;
 
             // k₁₄ = - ¹/₂ p₁₁ (1 - 5 p₁²) + ¹/₁₆ p₁₂ (7 - 114 p₁² + 395 p₁⁴)
-            let k14 = -0.5 * p11 * (1.0 - 5.0 * p1.powi(2))
-                + 0.0625 * p12 * (7.0 - 114.0 * p1.powi(2) + 395.0 * p1.powi(4))
-                + p13 * (3.0 - 36.0 * p1.powi(2) + 49.0 * p1.powi(4));
+            let k14 = -0.5 * p11 * (1.0 - 5.0 * math::powi(p1, 2))
+                + 0.0625 * p12 * (7.0 - 114.0 * math::powi(p1, 2) + 395.0 * math::powi(p1, 4))
+                + p13 * (3.0 - 36.0 * math::powi(p1, 2) + 49.0 * math::powi(p1, 4));
 
             // p₁₅ = n₀" + ¹/₂ p₁₁ β₀ k₆ + ¹/₁₆ p₁₂ β₀ (13 - 78 p₁² + 137 p₁⁴)
             let p15 = orbit_0.mean_motion
                 + 0.5 * p11 * b0 * k6
-                + 0.0625 * p12 * b0 * (13.0 - 78.0 * p1.powi(2) + 137.0 * p1.powi(4));
+                + 0.0625 * p12 * b0 * (13.0 - 78.0 * math::powi(p1, 2) + 137.0 * math::powi(p1, 4));
 
             // C₄ = 2 B* n₀" p₉ a₀" p₂ (
             //      η (2 + ¹/₂ η²)
@@ -399,18 +406,21 @@ impl Constants {
                     * p9
                     * a0
                     * p2
-                    * (eta * (2.0 + 0.5 * eta.powi(2))
-                        + orbit_0.eccentricity * (0.5 + 2.0 * eta.powi(2))
+                    * (eta * (2.0 + 0.5 * math::powi(eta, 2))
+                        + orbit_0.eccentricity * (0.5 + 2.0 * math::powi(eta, 2))
                         - geopotential.j2 * xi / (a0 * p8)
                             * (-3.0
                                 * k6
                                 * (1.0 - 2.0 * orbit_0.eccentricity * eta
-                                    + eta.powi(2) * (1.5 - 0.5 * orbit_0.eccentricity * eta))
+                                    + math::powi(eta, 2)
+                                        * (1.5 - 0.5 * orbit_0.eccentricity * eta))
                                 + 0.75
-                                    * (1.0 - p1.powi(2))
-                                    * (2.0 * eta.powi(2)
-                                        - orbit_0.eccentricity * eta * (1.0 + eta.powi(2)))
-                                    * (2.0 * orbit_0.argument_of_perigee).cos())));
+                                    * (1.0 - math::powi(p1, 2))
+                                    * (2.0 * math::powi(eta, 2)
+                                        - orbit_0.eccentricity
+                                            * eta
+                                            * (1.0 + math::powi(eta, 2)))
+                                    * math::cos(2.0 * orbit_0.argument_of_perigee))));
 
             // k₀ = - ⁷/₂ p₂ p₁₁ p₁ C₁
             let k0 = 3.5 * p2 * (-p11 * p1) * c1;
@@ -619,8 +629,9 @@ impl Constants {
         afspc_compatibility_mode: bool,
     ) -> core::result::Result<Prediction, gp::Error> {
         // p₂₂ = Ω₀ + Ω̇ t + k₀ t²
-        let p22 =
-            self.orbit_0.right_ascension + self.right_ascension_dot * t.0 + self.k0 * t.0.powi(2);
+        let p22 = self.orbit_0.right_ascension
+            + self.right_ascension_dot * t.0
+            + self.k0 * math::powi(t.0, 2);
 
         // p₂₃ = ω₀ + ω̇ t
         let p23 = self.orbit_0.argument_of_perigee + self.argument_of_perigee_dot * t.0;
@@ -672,13 +683,13 @@ impl Constants {
         }?;
 
         // p₃₇ = 1 / (a (1 - e²))
-        let p37 = 1.0 / (a * (1.0 - orbit.eccentricity.powi(2)));
+        let p37 = 1.0 / (a * (1.0 - math::powi(orbit.eccentricity, 2)));
 
         // aₓₙ = e cos ω
-        let axn = orbit.eccentricity * orbit.argument_of_perigee.cos();
+        let axn = orbit.eccentricity * math::cos(orbit.argument_of_perigee);
 
         // aᵧₙ = e sin ω + p₃₇ p₃₂
-        let ayn = orbit.eccentricity * orbit.argument_of_perigee.sin() + p37 * p32;
+        let ayn = orbit.eccentricity * math::sin(orbit.argument_of_perigee) + p37 * p32;
 
         // p₃₈ = M + ω + p₃₇ p₃₅ aₓₙ rem 2π
         let p38 = (orbit.mean_anomaly + orbit.argument_of_perigee + p37 * p35 * axn)
@@ -690,8 +701,8 @@ impl Constants {
             //             p₃₈ - aᵧₙ cos (E + ω)ᵢ + aₓₙ sin (E + ω)ᵢ - (E + ω)ᵢ
             // Δ(E + ω)ᵢ = ---------------------------------------------------
             //                   1 - cos (E + ω)ᵢ aₓₙ - sin (E + ω)ᵢ aᵧₙ
-            let delta = (p38 - ayn * ew.cos() + axn * ew.sin() - ew)
-                / (1.0 - ew.cos() * axn - ew.sin() * ayn);
+            let delta = (p38 - ayn * math::cos(ew) + axn * math::sin(ew) - ew)
+                / (1.0 - math::cos(ew) * axn - math::sin(ew) * ayn);
 
             if delta.abs() < 1.0e-12 {
                 break;
@@ -702,7 +713,7 @@ impl Constants {
         }
 
         // p₃₉ = aₓₙ² + aᵧₙ²
-        let p39 = axn.powi(2) + ayn.powi(2);
+        let p39 = math::powi(axn, 2) + math::powi(ayn, 2);
 
         // pₗ = a (1 - p₃₉)
         let pl = a * (1.0 - p39);
@@ -710,10 +721,10 @@ impl Constants {
             Err(gp::Error::NegativeSemiLatusRectum { t: t.0 })
         } else {
             // p₄₀ = aₓₙ sin(E + ω) - aᵧₙ cos(E + ω)
-            let p40 = axn * ew.sin() - ayn * ew.cos();
+            let p40 = axn * math::sin(ew) - ayn * math::cos(ew);
 
             // r = a (1 - aₓₙ cos(E + ω) + aᵧₙ sin(E + ω))
-            let r = a * (1.0 - (axn * ew.cos() + ayn * ew.sin()));
+            let r = a * (1.0 - (axn * math::cos(ew) + ayn * math::sin(ew)));
 
             // ṙ = a¹ᐟ² p₄₀ / r
             let r_dot = a.sqrt() * p40 / r;
@@ -725,21 +736,21 @@ impl Constants {
             let p41 = p40 / (1.0 + b);
 
             // p₄₂ = a / r (sin(E + ω) - aᵧₙ - aₓₙ p₄₁)
-            let p42 = a / r * (ew.sin() - ayn - axn * p41);
+            let p42 = a / r * (math::sin(ew) - ayn - axn * p41);
 
             // p₄₃ = a / r (cos(E + ω) - aₓₙ + aᵧₙ p₄₁)
-            let p43 = a / r * (ew.cos() - axn + ayn * p41);
+            let p43 = a / r * (math::cos(ew) - axn + ayn * p41);
 
             //           p₄₂
             // u = tan⁻¹ ---
             //           p₄₃
-            let u = p42.atan2(p43);
+            let u = math::atan2(p42, p43);
 
             // p₄₄ = 2 p₄₃ p₄₂
             let p44 = 2.0 * p43 * p42;
 
             // p₄₅ = 1 - 2 p₄₂²
-            let p45 = 1.0 - 2.0 * p42.powi(2);
+            let p45 = 1.0 - 2.0 * math::powi(p42, 2);
 
             // p₄₆ = (¹/₂ J₂ / pₗ) / pₗ
             let p46 = 0.5 * self.geopotential.j2 / pl / pl;
@@ -753,11 +764,11 @@ impl Constants {
 
             // Iₖ = I + ³/₂ p₄₆ cos I sin I p₄₅
             let inclination_k = orbit.inclination
-                + 1.5 * p46 * orbit.inclination.cos() * orbit.inclination.sin() * p45;
+                + 1.5 * p46 * math::cos(orbit.inclination) * math::sin(orbit.inclination) * p45;
 
             // Ωₖ = Ω + ³/₂ p₄₆ cos I p₄₄
             let right_ascension_k =
-                orbit.right_ascension + 1.5 * p46 * orbit.inclination.cos() * p44;
+                orbit.right_ascension + 1.5 * p46 * math::cos(orbit.inclination) * p44;
 
             // ṙₖ = ṙ + n (¹/₂ J₂ / pₗ) p₃₃ / kₑ
             let rk_dot = r_dot
@@ -770,13 +781,13 @@ impl Constants {
                     / self.geopotential.ke;
 
             // u₀ = - sin Ωₖ cos Iₖ sin uₖ + cos Ωₖ cos uₖ
-            let u0 = -right_ascension_k.sin() * inclination_k.cos() * uk.sin()
-                + right_ascension_k.cos() * uk.cos();
+            let u0 = -math::sin(right_ascension_k) * math::cos(inclination_k) * math::sin(uk)
+                + math::cos(right_ascension_k) * math::cos(uk);
             // u₁ = cos Ωₖ cos Iₖ sin uₖ + sin Ωₖ cos uₖ
-            let u1 = right_ascension_k.cos() * inclination_k.cos() * uk.sin()
-                + right_ascension_k.sin() * uk.cos();
+            let u1 = math::cos(right_ascension_k) * math::cos(inclination_k) * math::sin(uk)
+                + math::sin(right_ascension_k) * math::cos(uk);
             // u₂ = sin Iₖ sin uₖ
-            let u2 = inclination_k.sin() * uk.sin();
+            let u2 = math::sin(inclination_k) * math::sin(uk);
             Ok(Prediction {
                 position: [
                     // r₀ = rₖ u₀ aₑ
@@ -790,17 +801,21 @@ impl Constants {
                     // ṙ₀ = (ṙₖ u₀ + rḟₖ (- sin Ωₖ cos Iₖ cos uₖ - cos Ωₖ sin uₖ)) aₑ kₑ / 60
                     (rk_dot * u0
                         + rfk_dot
-                            * (-right_ascension_k.sin() * inclination_k.cos() * uk.cos()
-                                - right_ascension_k.cos() * uk.sin()))
+                            * (-math::sin(right_ascension_k)
+                                * math::cos(inclination_k)
+                                * math::cos(uk)
+                                - math::cos(right_ascension_k) * math::sin(uk)))
                         * (self.geopotential.ae * self.geopotential.ke / 60.0),
                     // ṙ₁ = (ṙₖ u₁ + rḟₖ (cos Ωₖ cos Iₖ cos uₖ - sin Ωₖ sin uₖ)) aₑ kₑ / 60
                     (rk_dot * u1
                         + rfk_dot
-                            * (right_ascension_k.cos() * inclination_k.cos() * uk.cos()
-                                - right_ascension_k.sin() * uk.sin()))
+                            * (math::cos(right_ascension_k)
+                                * math::cos(inclination_k)
+                                * math::cos(uk)
+                                - math::sin(right_ascension_k) * math::sin(uk)))
                         * (self.geopotential.ae * self.geopotential.ke / 60.0),
                     // ṙ₂ = (ṙₖ u₂ + rḟₖ (sin Iₖ cos uₖ)) aₑ kₑ / 60
-                    (rk_dot * u2 + rfk_dot * (inclination_k.sin() * uk.cos()))
+                    (rk_dot * u2 + rfk_dot * (math::sin(inclination_k) * math::cos(uk)))
                         * (self.geopotential.ae * self.geopotential.ke / 60.0),
                 ],
             })

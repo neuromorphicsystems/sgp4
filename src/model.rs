@@ -1,3 +1,4 @@
+use crate::math;
 #[cfg(not(feature = "std"))]
 use num_traits::Float;
 
@@ -64,8 +65,8 @@ pub fn iau_epoch_to_sidereal_time(epoch: f64) -> f64 {
 
     // θ₀ = ¹/₂₄₀ (π / 180) (- 6.2 × 10⁻⁶ c₂₀₀₀³ + 0.093104 c₂₀₀₀²
     //      + (876600 × 3600 + 8640184.812866) c₂₀₀₀ + 67310.54841) mod 2π
-    let theta = (-6.2e-6 * c2000.powi(3)
-        + 0.093104 * c2000.powi(2)
+    let theta = (-6.2e-6 * math::powi(c2000, 3)
+        + 0.093104 * math::powi(c2000, 2)
         + (876600.0 * 3600.0 + 8640184.812866) * c2000
         + 67310.54841)
         * (core::f64::consts::PI / 180.0)
@@ -100,7 +101,7 @@ pub fn afspc_epoch_to_sidereal_time(epoch: f64) -> f64 {
         + 1.72027916940703639e-2 * (d1970 + 1.0e-8).floor()
         + (1.72027916940703639e-2 + 2.0 * core::f64::consts::PI)
             * (d1970 - (d1970 + 1.0e-8).floor())
-        + d1970.powi(2) * 5.07551419432269442e-15;
+        + math::powi(d1970, 2) * 5.07551419432269442e-15;
 
     #[cfg(feature = "std")]
     {

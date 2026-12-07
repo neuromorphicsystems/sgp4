@@ -26,6 +26,7 @@ chrono = {version = "0.4.43", default-features = false}
 serde = {version = "1.0", default-features = false, optional = true}
 serde_json = {version = "1.0", default-features = false, optional = true}
 num-traits = {version = "0.2.19", default-features = false, optional = true}
+libm = {version = "0.2.16", optional = true}
 
 [dev-dependencies]
 anyhow = {version = "1.0", default-features = false}
@@ -47,7 +48,7 @@ serde = [
     "serde_json/alloc",
 ]
 std = ["alloc", "anyhow/std", "chrono/std", "serde?/std", "serde_json?/std"]
-libm = ["dep:num-traits", "num-traits/libm"]
+libm = ["dep:libm", "dep:num-traits", "num-traits/libm"]
 
 [[bench]]
 name = "propagate"
