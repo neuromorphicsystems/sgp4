@@ -826,6 +826,7 @@ dependencies = [
  "anyhow",
  "chrono",
  "criterion",
+ "libm",
  "num-traits",
  "serde",
  "serde_json",

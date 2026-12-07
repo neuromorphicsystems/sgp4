@@ -1,3 +1,4 @@
+use crate::math;
 use chrono::{Datelike, Timelike};
 
 #[cfg(feature = "alloc")]
@@ -769,19 +770,25 @@ impl Elements {
                 ErrorLine::Line1,
                 44,
                 50,
-            )? * 10.0_f64.powi(line1[50..52].parse::<i8>().map_err(|_| Error {
-                what: ErrorWhat::ExpectedFloat,
-                line: ErrorLine::Line1,
-                start: 50,
-                end: 52,
-            })? as i32),
-            drag_term: line1[53..59].parse_decimal_point_assumed(ErrorLine::Line1, 53, 59)?
-                * 10.0_f64.powi(line1[59..61].parse::<i8>().map_err(|_| Error {
+            )? * math::powi(
+                10.0_f64,
+                line1[50..52].parse::<i8>().map_err(|_| Error {
                     what: ErrorWhat::ExpectedFloat,
                     line: ErrorLine::Line1,
-                    start: 59,
-                    end: 61,
-                })? as i32),
+                    start: 50,
+                    end: 52,
+                })? as i32,
+            ),
+            drag_term: line1[53..59].parse_decimal_point_assumed(ErrorLine::Line1, 53, 59)?
+                * math::powi(
+                    10.0_f64,
+                    line1[59..61].parse::<i8>().map_err(|_| Error {
+                        what: ErrorWhat::ExpectedFloat,
+                        line: ErrorLine::Line1,
+                        start: 59,
+                        end: 61,
+                    })? as i32,
+                ),
             ephemeris_type: line1[62..63]
                 .trim_ascii_start_polyfill()
                 .parse()

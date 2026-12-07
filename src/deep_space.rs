@@ -1,4 +1,5 @@
 use crate::gp;
+use crate::math;
 use crate::model;
 use crate::propagator;
 use crate::third_body;
@@ -118,13 +119,13 @@ impl ResonanceState {
             let (ni_dot, ni_ddot) = match resonance {
                 propagator::Resonance::OneDay { dr1, dr2, dr3 } => (
                     // ṅᵢ = 𝛿ᵣ₁ sin(λᵢ - λ₃₁) + 𝛿ᵣ₂ sin(2 (λᵢ - λ₂₂)) + 𝛿ᵣ₃ sin(3 (λᵢ - λ₃₃))
-                    dr1 * (self.lambda - LAMBDA31).sin()
-                        + dr2 * (2.0 * (self.lambda - LAMBDA22)).sin()
-                        + dr3 * (3.0 * (self.lambda - LAMBDA33)).sin(),
+                    dr1 * math::sin(self.lambda - LAMBDA31)
+                        + dr2 * math::sin(2.0 * (self.lambda - LAMBDA22))
+                        + dr3 * math::sin(3.0 * (self.lambda - LAMBDA33)),
                     // n̈ᵢ = (𝛿ᵣ₁ cos(λᵢ - λ₃₁) + 𝛿ᵣ₂ cos(2 (λᵢ - λ₂₂)) + 𝛿ᵣ₃ cos(3 (λᵢ - λ₃₃))) λ̇ᵢ
-                    (dr1 * (self.lambda - LAMBDA31).cos()
-                        + 2.0 * dr2 * (2.0 * (self.lambda - LAMBDA22)).cos()
-                        + 3.0 * dr3 * (3.0 * (self.lambda - LAMBDA33)).cos())
+                    (dr1 * math::cos(self.lambda - LAMBDA31)
+                        + 2.0 * dr2 * math::cos(2.0 * (self.lambda - LAMBDA22))
+                        + 3.0 * dr3 * math::cos(3.0 * (self.lambda - LAMBDA33)))
                         * lambda_dot,
                 ),
                 propagator::Resonance::HalfDay {
@@ -147,36 +148,41 @@ impl ResonanceState {
                         // (l, m, p, k) ∈ {(2, 2, 0, -1), (2, 2, 1, 1), (3, 2, 1, 0),
                         //     (3, 2, 2, 2), (4, 4, 1, 0), (4, 4, 2, 2), (5, 2, 2, 0),
                         //     (5, 2, 3, 2), (5, 4, 2, 1), (5, 4, 3, 3)}
-                        d2201 * (2.0 * argument_of_perigee_i + self.lambda - G22).sin()
-                            + d2211 * (self.lambda - G22).sin()
-                            + d3210 * (argument_of_perigee_i + self.lambda - G32).sin()
-                            + d3222 * (-argument_of_perigee_i + self.lambda - G32).sin()
-                            + d4410 * (2.0 * argument_of_perigee_i + 2.0 * self.lambda - G44).sin()
-                            + d4422 * (2.0 * self.lambda - G44).sin()
-                            + d5220 * (argument_of_perigee_i + self.lambda - G52).sin()
-                            + d5232 * (-argument_of_perigee_i + self.lambda - G52).sin()
-                            + d5421 * (argument_of_perigee_i + 2.0 * self.lambda - G54).sin()
-                            + d5433 * (-argument_of_perigee_i + 2.0 * self.lambda - G54).sin(),
+                        d2201 * math::sin(2.0 * argument_of_perigee_i + self.lambda - G22)
+                            + d2211 * math::sin(self.lambda - G22)
+                            + d3210 * math::sin(argument_of_perigee_i + self.lambda - G32)
+                            + d3222 * math::sin(-argument_of_perigee_i + self.lambda - G32)
+                            + d4410
+                                * math::sin(2.0 * argument_of_perigee_i + 2.0 * self.lambda - G44)
+                            + d4422 * math::sin(2.0 * self.lambda - G44)
+                            + d5220 * math::sin(argument_of_perigee_i + self.lambda - G52)
+                            + d5232 * math::sin(-argument_of_perigee_i + self.lambda - G52)
+                            + d5421 * math::sin(argument_of_perigee_i + 2.0 * self.lambda - G54)
+                            + d5433 * math::sin(-argument_of_perigee_i + 2.0 * self.lambda - G54),
                         // n̈ᵢ = (Σ₍ₗₘₚₖ₎ m / 2 Dₗₘₚₖ cos((l - 2 p) ωᵢ + m / 2 λᵢ - Gₗₘ)) λ̇ᵢ
                         // (l, m, p, k) ∈ {(2, 2, 0, -1), (2, 2, 1, 1), (3, 2, 1, 0),
                         //     (3, 2, 2, 2), (4, 4, 1, 0), (4, 4, 2, 2), (5, 2, 2, 0),
                         //     (5, 2, 3, 2), (5, 4, 2, 1), (5, 4, 3, 3)}
-                        (d2201 * (2.0 * argument_of_perigee_i + self.lambda - G22).cos()
-                            + d2211 * (self.lambda - G22).cos()
-                            + d3210 * (argument_of_perigee_i + self.lambda - G32).cos()
-                            + d3222 * (-argument_of_perigee_i + self.lambda - G32).cos()
-                            + d5220 * (argument_of_perigee_i + self.lambda - G52).cos()
-                            + d5232 * (-argument_of_perigee_i + self.lambda - G52).cos()
+                        (d2201 * math::cos(2.0 * argument_of_perigee_i + self.lambda - G22)
+                            + d2211 * math::cos(self.lambda - G22)
+                            + d3210 * math::cos(argument_of_perigee_i + self.lambda - G32)
+                            + d3222 * math::cos(-argument_of_perigee_i + self.lambda - G32)
+                            + d5220 * math::cos(argument_of_perigee_i + self.lambda - G52)
+                            + d5232 * math::cos(-argument_of_perigee_i + self.lambda - G52)
                             + 2.0
                                 * (d4410
-                                    * (2.0 * argument_of_perigee_i + 2.0 * self.lambda - G44)
-                                        .cos()
-                                    + d4422 * (2.0 * self.lambda - G44).cos()
+                                    * math::cos(
+                                        2.0 * argument_of_perigee_i + 2.0 * self.lambda - G44,
+                                    )
+                                    + d4422 * math::cos(2.0 * self.lambda - G44)
                                     + d5421
-                                        * (argument_of_perigee_i + 2.0 * self.lambda - G54).cos()
+                                        * math::cos(
+                                            argument_of_perigee_i + 2.0 * self.lambda - G54,
+                                        )
                                     + d5433
-                                        * (-argument_of_perigee_i + 2.0 * self.lambda - G54)
-                                            .cos()))
+                                        * math::cos(
+                                            -argument_of_perigee_i + 2.0 * self.lambda - G54,
+                                        )))
                             * lambda_dot,
                     )
                 }
@@ -188,17 +194,19 @@ impl ResonanceState {
             {
                 return (
                     // p₂₈ = (kₑ / (nᵢ + ṅᵢ (t - tᵢ) + ¹/₂ n̈ᵢ (t - tᵢ)²))²ᐟ³
-                    (geopotential.ke
-                        / (self.mean_motion
-                            + ni_dot * (t - self.t)
-                            + ni_ddot * (t - self.t).powi(2) * 0.5))
-                        .powf(2.0 / 3.0),
+                    math::powf(
+                        geopotential.ke
+                            / (self.mean_motion
+                                + ni_dot * (t - self.t)
+                                + ni_ddot * math::powi(t - self.t, 2) * 0.5),
+                        2.0 / 3.0,
+                    ),
                     match resonance {
                         propagator::Resonance::OneDay { .. } => {
                             // p₂₉ = λᵢ + λ̇ᵢ (t - tᵢ) + ¹/₂ ṅᵢ (t - tᵢ)² - p₂₂ - p₂₃ + θ
                             self.lambda
                                 + lambda_dot * (t - self.t)
-                                + ni_dot * (t - self.t).powi(2) * 0.5
+                                + ni_dot * math::powi(t - self.t, 2) * 0.5
                                 - p22
                                 - p23
                                 + sidereal_time
@@ -207,7 +215,7 @@ impl ResonanceState {
                             // p₂₉ = λᵢ + λ̇ᵢ (t - tᵢ) + ¹/₂ ṅᵢ (t - tᵢ)² - 2 p₂₂ + 2 θ
                             self.lambda
                                 + lambda_dot * (t - self.t)
-                                + ni_dot * (t - self.t).powi(2) * 0.5
+                                + ni_dot * math::powi(t - self.t, 2) * 0.5
                                 - 2.0 * p22
                                 + 2.0 * sidereal_time
                         }
@@ -219,10 +227,10 @@ impl ResonanceState {
             self.t += delta_t;
 
             // nᵢ₊₁ = nᵢ + ṅᵢ Δt + n̈ᵢ (Δt² / 2)
-            self.mean_motion += ni_dot * delta_t + ni_ddot * (DELTA_T.powi(2) / 2.0);
+            self.mean_motion += ni_dot * delta_t + ni_ddot * (math::powi(DELTA_T, 2) / 2.0);
 
             // λᵢ₊₁ = λᵢ + λ̇ᵢ Δt + ṅᵢ (Δt² / 2)
-            self.lambda += lambda_dot * delta_t + ni_dot * (DELTA_T.powi(2) / 2.0);
+            self.lambda += lambda_dot * delta_t + ni_dot * (math::powi(DELTA_T, 2) / 2.0);
         }
     }
 }
@@ -257,9 +265,9 @@ pub(crate) fn constants(
         // cos Iₛ = 0.91744867
         0.91744867,
         // sin(Ω₀ - Ωₛ) = sin Ω₀
-        orbit_0.right_ascension.sin(),
+        math::sin(orbit_0.right_ascension),
         // cos(Ω₀ - Ωₛ) = cos Ω₀
-        orbit_0.right_ascension.cos(),
+        math::cos(orbit_0.right_ascension),
         SOLAR_ECCENTRICITY,
         // sin ωₛ = -0.98088458
         -0.98088458,
@@ -278,17 +286,18 @@ pub(crate) fn constants(
         (4.5236020 - 9.2422029e-4 * d1900) % (2.0 * core::f64::consts::PI);
 
     // cos Iₗ = 0.91375164 - 0.03568096 Ωₗₑ
-    let lunar_inclination_cosine = 0.91375164 - 0.03568096 * lunar_right_ascension_epsilon.cos();
+    let lunar_inclination_cosine =
+        0.91375164 - 0.03568096 * math::cos(lunar_right_ascension_epsilon);
 
     // sin Iₗ = (1 - cos²Iₗ)¹ᐟ²
-    let lunar_inclination_sine = (1.0 - lunar_inclination_cosine.powi(2)).sqrt();
+    let lunar_inclination_sine = (1.0 - math::powi(lunar_inclination_cosine, 2)).sqrt();
 
     // sin Ωₗ = 0.089683511 sin Ωₗₑ / sin Iₗ
     let lunar_right_ascension_sine =
-        0.089683511 * lunar_right_ascension_epsilon.sin() / lunar_inclination_sine;
+        0.089683511 * math::sin(lunar_right_ascension_epsilon) / lunar_inclination_sine;
 
     // cos Ωₗ = (1 - sin²Ωₗ)¹ᐟ²
-    let lunar_right_ascension_cosine = (1.0 - lunar_right_ascension_sine.powi(2)).sqrt();
+    let lunar_right_ascension_cosine = (1.0 - math::powi(lunar_right_ascension_sine, 2)).sqrt();
 
     // ωₗ = 5.8351514 + 0.001944368 d₁₉₀₀
     //                     0.39785416 sin Ωₗₑ / sin Iₗ
@@ -296,9 +305,12 @@ pub(crate) fn constants(
     //              cos Ωₗ cos Ωₗₑ + 0.91744867 sin Ωₗ sin Ωₗₑ
     let lunar_argument_of_perigee = 5.8351514
         + 0.001944368 * d1900
-        + (0.39785416 * lunar_right_ascension_epsilon.sin() / lunar_inclination_sine).atan2(
-            lunar_right_ascension_cosine * lunar_right_ascension_epsilon.cos()
-                + 0.91744867 * lunar_right_ascension_sine * lunar_right_ascension_epsilon.sin(),
+        + math::atan2(
+            0.39785416 * math::sin(lunar_right_ascension_epsilon) / lunar_inclination_sine,
+            lunar_right_ascension_cosine * math::cos(lunar_right_ascension_epsilon)
+                + 0.91744867
+                    * lunar_right_ascension_sine
+                    * math::sin(lunar_right_ascension_epsilon),
         )
         - lunar_right_ascension_epsilon;
     let (lunar_perturbations, lunar_dots) = third_body::perturbations_and_dots(
@@ -309,14 +321,14 @@ pub(crate) fn constants(
         lunar_inclination_sine,
         lunar_inclination_cosine,
         // sin(Ω₀ - Ωₗ) = sin Ω₀ cos Ωₗ - cos Ω₀ sin Ωₗ
-        orbit_0.right_ascension.sin() * lunar_right_ascension_cosine
-            - orbit_0.right_ascension.cos() * lunar_right_ascension_sine,
+        math::sin(orbit_0.right_ascension) * lunar_right_ascension_cosine
+            - math::cos(orbit_0.right_ascension) * lunar_right_ascension_sine,
         // cos(Ω₀ - Ωₗ) = cos Ωₗ cos Ω₀ + sin Ωₗ sin Ω₀
-        lunar_right_ascension_cosine * orbit_0.right_ascension.cos()
-            + lunar_right_ascension_sine * orbit_0.right_ascension.sin(),
+        lunar_right_ascension_cosine * math::cos(orbit_0.right_ascension)
+            + lunar_right_ascension_sine * math::sin(orbit_0.right_ascension),
         LUNAR_ECCENTRICITY,
-        lunar_argument_of_perigee.sin(),
-        lunar_argument_of_perigee.cos(),
+        math::sin(lunar_argument_of_perigee),
+        math::cos(lunar_argument_of_perigee),
         LUNAR_PERTURBATION_COEFFICIENT,
         LUNAR_MEAN_MOTION,
         // Mₗ₀ = (-1.1151842 + 0.228027132 d₁₉₀₀) rem 2π
@@ -369,16 +381,16 @@ pub(crate) fn constants(
                         sidereal_time_0,
                         resonance: {
                             // p₁₇ = 3 (n / a₀")²
-                            let p17 = 3.0 * (orbit_0.mean_motion / a0).powi(2);
+                            let p17 = 3.0 * math::powi(orbit_0.mean_motion / a0, 2);
                             propagator::Resonance::OneDay {
                                 // 𝛿ᵣ₁ = p₁₇ (¹⁵/₁₆ sin²I₀ (1 + 3 p₁) - ³/₄ (1 + p₁))
                                 //           (1 + 2 e₀²) 2.1460748 × 10⁻⁶ / a₀"²
                                 dr1: p17
                                     * (0.9375
-                                        * orbit_0.inclination.sin().powi(2)
+                                        * math::powi(math::sin(orbit_0.inclination), 2)
                                         * (1.0 + 3.0 * p1)
                                         - 0.75 * (1.0 + p1))
-                                    * (1.0 + 2.0 * orbit_0.eccentricity.powi(2))
+                                    * (1.0 + 2.0 * math::powi(orbit_0.eccentricity, 2))
                                     * 2.1460748e-6
                                     / a0,
 
@@ -386,20 +398,22 @@ pub(crate) fn constants(
                                 //      (1 + e₀² (- ⁵/₂ + ¹³/₁₆ e₀²)) 1.7891679 × 10⁻⁶
                                 dr2: 2.0
                                     * p17
-                                    * (0.75 * (1.0 + p1).powi(2))
+                                    * (0.75 * math::powi(1.0 + p1, 2))
                                     * (1.0
-                                        + orbit_0.eccentricity.powi(2)
-                                            * (-2.5 + 0.8125 * orbit_0.eccentricity.powi(2)))
+                                        + math::powi(orbit_0.eccentricity, 2)
+                                            * (-2.5
+                                                + 0.8125 * math::powi(orbit_0.eccentricity, 2)))
                                     * 1.7891679e-6,
 
                                 // 𝛿ᵣ₃ = 3 p₁₇ (¹⁵/₈ (1 + p₁)³) (1 + e₀² (- 6 + 6.60937 e₀²))
                                 //       2.2123015 × 10⁻⁷ / a₀"²
                                 dr3: 3.0
                                     * p17
-                                    * (1.875 * (1.0 + p1).powi(3))
+                                    * (1.875 * math::powi(1.0 + p1, 3))
                                     * (1.0
-                                        + orbit_0.eccentricity.powi(2)
-                                            * (-6.0 + 6.60937 * orbit_0.eccentricity.powi(2)))
+                                        + math::powi(orbit_0.eccentricity, 2)
+                                            * (-6.0
+                                                + 6.60937 * math::powi(orbit_0.eccentricity, 2)))
                                     * 2.2123015e-7
                                     / a0,
                             }
@@ -425,7 +439,8 @@ pub(crate) fn constants(
                         sidereal_time_0,
                         resonance: {
                             // p₁₈ = 3 n₀"² / a₀"²
-                            let p18 = 3.0 * orbit_0.mean_motion.powi(2) * (1.0 / a0).powi(2);
+                            let p18 =
+                                3.0 * math::powi(orbit_0.mean_motion, 2) * math::powi(1.0 / a0, 2);
 
                             // p₁₉ = p₁₈ / a₀"
                             let p19 = p18 * (1.0 / a0);
@@ -437,7 +452,7 @@ pub(crate) fn constants(
                             let p21 = p20 * (1.0 / a0);
 
                             // F₂₂₀ = ³/₄ (1 + 2 p₁ + p₁²)
-                            let f220 = 0.75 * (1.0 + 2.0 * p1 + p1.powi(2));
+                            let f220 = 0.75 * (1.0 + 2.0 * p1 + math::powi(p1, 2));
 
                             // G₂₁₁ = │ 3.616 - 13.247 e₀ + 16.29 e₀²                          if e₀ ≤ 0.65
                             //        │ - 72.099 + 331.819 e₀ - 508.738 e₀² + 266.724 e₀³      otherwise
@@ -452,37 +467,37 @@ pub(crate) fn constants(
                             let (g211, g310, g322, g410, g422) = if orbit_0.eccentricity <= 0.65 {
                                 (
                                     3.616 - 13.247 * orbit_0.eccentricity
-                                        + 16.29 * orbit_0.eccentricity.powi(2),
+                                        + 16.29 * math::powi(orbit_0.eccentricity, 2),
                                     -19.302 + 117.39 * orbit_0.eccentricity
-                                        - 228.419 * orbit_0.eccentricity.powi(2)
-                                        + 156.591 * orbit_0.eccentricity.powi(3),
+                                        - 228.419 * math::powi(orbit_0.eccentricity, 2)
+                                        + 156.591 * math::powi(orbit_0.eccentricity, 3),
                                     -18.9068 + 109.7927 * orbit_0.eccentricity
-                                        - 214.6334 * orbit_0.eccentricity.powi(2)
-                                        + 146.5816 * orbit_0.eccentricity.powi(3),
+                                        - 214.6334 * math::powi(orbit_0.eccentricity, 2)
+                                        + 146.5816 * math::powi(orbit_0.eccentricity, 3),
                                     -41.122 + 242.694 * orbit_0.eccentricity
-                                        - 471.094 * orbit_0.eccentricity.powi(2)
-                                        + 313.953 * orbit_0.eccentricity.powi(3),
+                                        - 471.094 * math::powi(orbit_0.eccentricity, 2)
+                                        + 313.953 * math::powi(orbit_0.eccentricity, 3),
                                     -146.407 + 841.88 * orbit_0.eccentricity
-                                        - 1629.014 * orbit_0.eccentricity.powi(2)
-                                        + 1083.435 * orbit_0.eccentricity.powi(3),
+                                        - 1629.014 * math::powi(orbit_0.eccentricity, 2)
+                                        + 1083.435 * math::powi(orbit_0.eccentricity, 3),
                                 )
                             } else {
                                 (
                                     -72.099 + 331.819 * orbit_0.eccentricity
-                                        - 508.738 * orbit_0.eccentricity.powi(2)
-                                        + 266.724 * orbit_0.eccentricity.powi(3),
+                                        - 508.738 * math::powi(orbit_0.eccentricity, 2)
+                                        + 266.724 * math::powi(orbit_0.eccentricity, 3),
                                     -346.844 + 1582.851 * orbit_0.eccentricity
-                                        - 2415.925 * orbit_0.eccentricity.powi(2)
-                                        + 1246.113 * orbit_0.eccentricity.powi(3),
+                                        - 2415.925 * math::powi(orbit_0.eccentricity, 2)
+                                        + 1246.113 * math::powi(orbit_0.eccentricity, 3),
                                     -342.585 + 1554.908 * orbit_0.eccentricity
-                                        - 2366.899 * orbit_0.eccentricity.powi(2)
-                                        + 1215.972 * orbit_0.eccentricity.powi(3),
+                                        - 2366.899 * math::powi(orbit_0.eccentricity, 2)
+                                        + 1215.972 * math::powi(orbit_0.eccentricity, 3),
                                     -1052.797 + 4758.686 * orbit_0.eccentricity
-                                        - 7193.992 * orbit_0.eccentricity.powi(2)
-                                        + 3651.957 * orbit_0.eccentricity.powi(3),
+                                        - 7193.992 * math::powi(orbit_0.eccentricity, 2)
+                                        + 3651.957 * math::powi(orbit_0.eccentricity, 3),
                                     -3581.69 + 16178.11 * orbit_0.eccentricity
-                                        - 24462.77 * orbit_0.eccentricity.powi(2)
-                                        + 12422.52 * orbit_0.eccentricity.powi(3),
+                                        - 24462.77 * math::powi(orbit_0.eccentricity, 2)
+                                        + 12422.52 * math::powi(orbit_0.eccentricity, 3),
                                 )
                             };
 
@@ -491,15 +506,15 @@ pub(crate) fn constants(
                             //        │ - 5149.66 + 29936.92 e₀ - 54087.36 e₀² + 31324.56 e₀³ otherwise
                             let g520 = if orbit_0.eccentricity <= 0.65 {
                                 -532.114 + 3017.977 * orbit_0.eccentricity
-                                    - 5740.032 * orbit_0.eccentricity.powi(2)
-                                    + 3708.276 * orbit_0.eccentricity.powi(3)
+                                    - 5740.032 * math::powi(orbit_0.eccentricity, 2)
+                                    + 3708.276 * math::powi(orbit_0.eccentricity, 3)
                             } else if orbit_0.eccentricity < 0.715 {
                                 1464.74 - 4664.75 * orbit_0.eccentricity
-                                    + 3763.64 * orbit_0.eccentricity.powi(2)
+                                    + 3763.64 * math::powi(orbit_0.eccentricity, 2)
                             } else {
                                 -5149.66 + 29936.92 * orbit_0.eccentricity
-                                    - 54087.36 * orbit_0.eccentricity.powi(2)
-                                    + 31324.56 * orbit_0.eccentricity.powi(3)
+                                    - 54087.36 * math::powi(orbit_0.eccentricity, 2)
+                                    + 31324.56 * math::powi(orbit_0.eccentricity, 3)
                             };
 
                             // G₅₃₂ = │ - 853.666 + 4690.25 e₀ - 8624.77 e₀² + 5341.4 e₀³          if e₀ < 0.7
@@ -511,26 +526,26 @@ pub(crate) fn constants(
                             let (g532, g521, g533) = if orbit_0.eccentricity < 0.7 {
                                 (
                                     -853.666 + 4690.25 * orbit_0.eccentricity
-                                        - 8624.77 * orbit_0.eccentricity.powi(2)
-                                        + 5341.4 * orbit_0.eccentricity.powi(3),
+                                        - 8624.77 * math::powi(orbit_0.eccentricity, 2)
+                                        + 5341.4 * math::powi(orbit_0.eccentricity, 3),
                                     -822.71072 + 4568.6173 * orbit_0.eccentricity
-                                        - 8491.4146 * orbit_0.eccentricity.powi(2)
-                                        + 5337.524 * orbit_0.eccentricity.powi(3),
+                                        - 8491.4146 * math::powi(orbit_0.eccentricity, 2)
+                                        + 5337.524 * math::powi(orbit_0.eccentricity, 3),
                                     -919.2277 + 4988.61 * orbit_0.eccentricity
-                                        - 9064.77 * orbit_0.eccentricity.powi(2)
-                                        + 5542.21 * orbit_0.eccentricity.powi(3),
+                                        - 9064.77 * math::powi(orbit_0.eccentricity, 2)
+                                        + 5542.21 * math::powi(orbit_0.eccentricity, 3),
                                 )
                             } else {
                                 (
                                     -40023.88 + 170470.89 * orbit_0.eccentricity
-                                        - 242699.48 * orbit_0.eccentricity.powi(2)
-                                        + 115605.82 * orbit_0.eccentricity.powi(3),
+                                        - 242699.48 * math::powi(orbit_0.eccentricity, 2)
+                                        + 115605.82 * math::powi(orbit_0.eccentricity, 3),
                                     -51752.104 + 218913.95 * orbit_0.eccentricity
-                                        - 309468.16 * orbit_0.eccentricity.powi(2)
-                                        + 146349.42 * orbit_0.eccentricity.powi(3),
+                                        - 309468.16 * math::powi(orbit_0.eccentricity, 2)
+                                        + 146349.42 * math::powi(orbit_0.eccentricity, 3),
                                     -37995.78 + 161616.52 * orbit_0.eccentricity
-                                        - 229838.2 * orbit_0.eccentricity.powi(2)
-                                        + 109377.94 * orbit_0.eccentricity.powi(3),
+                                        - 229838.2 * math::powi(orbit_0.eccentricity, 2)
+                                        + 109377.94 * math::powi(orbit_0.eccentricity, 3),
                                 )
                             };
 
@@ -544,37 +559,37 @@ pub(crate) fn constants(
                                 // D₂₂₁₁ = p₁₈ 1.7891679 × 10⁻⁶ (³/₂ sin²I₀) G₂₁₁
                                 d2211: p18
                                     * 1.7891679e-6
-                                    * (1.5 * orbit_0.inclination.sin().powi(2))
+                                    * (1.5 * math::powi(math::sin(orbit_0.inclination), 2))
                                     * g211,
 
                                 // D₃₂₁₀ = p₁₉ 3.7393792 × 10⁻⁷ (¹⁵/₈ sin I₀ (1 - 2 p₁ - 3 p₁²)) G₃₁₀
                                 d3210: p19
                                     * 3.7393792e-7
                                     * (1.875
-                                        * orbit_0.inclination.sin()
-                                        * (1.0 - 2.0 * p1 - 3.0 * p1.powi(2)))
+                                        * math::sin(orbit_0.inclination)
+                                        * (1.0 - 2.0 * p1 - 3.0 * math::powi(p1, 2)))
                                     * g310,
 
                                 // D₃₂₂₂ = p₁₉ 3.7393792 × 10⁻⁷ (- ¹⁵/₈ sin I₀ (1 + 2 p₁ - 3 p₁²)) G₃₂₂
                                 d3222: p19
                                     * 3.7393792e-7
                                     * (-1.875
-                                        * orbit_0.inclination.sin()
-                                        * (1.0 + 2.0 * p1 - 3.0 * p1.powi(2)))
+                                        * math::sin(orbit_0.inclination)
+                                        * (1.0 + 2.0 * p1 - 3.0 * math::powi(p1, 2)))
                                     * g322,
 
                                 // D₄₄₁₀ = 2 p₂₀ 7.3636953 × 10⁻⁹ (35 sin²I₀ F₂₂₀) G₄₁₀
                                 d4410: 2.0
                                     * p20
                                     * 7.3636953e-9
-                                    * (35.0 * orbit_0.inclination.sin().powi(2) * f220)
+                                    * (35.0 * math::powi(math::sin(orbit_0.inclination), 2) * f220)
                                     * g410,
 
                                 // D₄₄₂₂ = 2 p₂₀ 7.3636953 × 10⁻⁹ (³¹⁵/₈ sin⁴I₀) G₄₂₂
                                 d4422: 2.0
                                     * p20
                                     * 7.3636953e-9
-                                    * (39.375 * orbit_0.inclination.sin().powi(4))
+                                    * (39.375 * math::powi(math::sin(orbit_0.inclination), 4))
                                     * g422,
 
                                 // D₅₂₂₀ = p₂₁ 1.1428639 × 10⁻⁷ (³¹⁵/₃₂ sin I₀
@@ -583,10 +598,11 @@ pub(crate) fn constants(
                                 d5220: p21
                                     * 1.1428639e-7
                                     * (9.84375
-                                        * orbit_0.inclination.sin()
-                                        * (orbit_0.inclination.sin().powi(2)
-                                            * (1.0 - 2.0 * p1 - 5.0 * p1.powi(2))
-                                            + 0.33333333 * (-2.0 + 4.0 * p1 + 6.0 * p1.powi(2))))
+                                        * math::sin(orbit_0.inclination)
+                                        * (math::powi(math::sin(orbit_0.inclination), 2)
+                                            * (1.0 - 2.0 * p1 - 5.0 * math::powi(p1, 2))
+                                            + 0.33333333
+                                                * (-2.0 + 4.0 * p1 + 6.0 * math::powi(p1, 2))))
                                     * g520,
 
                                 // D₅₂₃₂ = p₂₁ 1.1428639 × 10⁻⁷ (sin I₀
@@ -594,11 +610,12 @@ pub(crate) fn constants(
                                 //         + 6.56250012 (1 + p₁ - 3 p₁²))) G₅₃₂
                                 d5232: p21
                                     * 1.1428639e-7
-                                    * (orbit_0.inclination.sin()
+                                    * (math::sin(orbit_0.inclination)
                                         * (4.92187512
-                                            * orbit_0.inclination.sin().powi(2)
-                                            * (-2.0 - 4.0 * p1 + 10.0 * p1.powi(2))
-                                            + 6.56250012 * (1.0 + 2.0 * p1 - 3.0 * p1.powi(2))))
+                                            * math::powi(math::sin(orbit_0.inclination), 2)
+                                            * (-2.0 - 4.0 * p1 + 10.0 * math::powi(p1, 2))
+                                            + 6.56250012
+                                                * (1.0 + 2.0 * p1 - 3.0 * math::powi(p1, 2))))
                                     * g532,
 
                                 // D₅₄₂₁ = 2 p₂₁ 2.1765803 × 10⁻⁹ (⁹⁴⁵/₃₂ sin I₀
@@ -607,9 +624,10 @@ pub(crate) fn constants(
                                     * p21
                                     * 2.1765803e-9
                                     * (29.53125
-                                        * orbit_0.inclination.sin()
+                                        * math::sin(orbit_0.inclination)
                                         * (2.0 - 8.0 * p1
-                                            + p1.powi(2) * (-12.0 + 8.0 * p1 + 10.0 * p1.powi(2))))
+                                            + math::powi(p1, 2)
+                                                * (-12.0 + 8.0 * p1 + 10.0 * math::powi(p1, 2))))
                                     * g521,
 
                                 // D₅₄₃₃ = 2 p₂₁ 2.1765803 × 10⁻⁹ (⁹⁴⁵/₃₂ sin I₀
@@ -618,9 +636,10 @@ pub(crate) fn constants(
                                     * p21
                                     * 2.1765803e-9
                                     * (29.53125
-                                        * orbit_0.inclination.sin()
+                                        * math::sin(orbit_0.inclination)
                                         * (-2.0 - 8.0 * p1
-                                            + p1.powi(2) * (12.0 + 8.0 * p1 - 10.0 * p1.powi(2))))
+                                            + math::powi(p1, 2)
+                                                * (12.0 + 8.0 * p1 - 10.0 * math::powi(p1, 2))))
                                     * g533,
                                 k14,
                             }
@@ -702,25 +721,25 @@ impl propagator::Constants {
         let (right_ascension, argument_of_perigee) = if inclination >= 0.2 {
             (
                 // Ω = p₂₂ + (pₛ₅ + pₗ₅) / sin I
-                p22 + (ps5 + pl5) / inclination.sin(),
+                p22 + (ps5 + pl5) / math::sin(inclination),
                 // ω = p₂₃ + (pₛ₄ + pₗ₄) - cos I (pₛ₅ + pₗ₅) / sin I
-                p23 + (ps4 + pl4) - inclination.cos() * ((ps5 + pl5) / inclination.sin()),
+                p23 + (ps4 + pl4) - math::cos(inclination) * ((ps5 + pl5) / math::sin(inclination)),
             )
         } else {
             //             sin I sin p₂₂ + (pₛ₅ + pₗ₅) cos p₂₂ + (δIₛ + δIₗ) cos I sin p₂₂
             // p₃₀ = tan⁻¹ -------------------------------------------------------------
             //             sin I cos p₂₂ - (pₛ₅ + pₗ₅) sin p₂₂ + (δIₛ + δIₗ) cos I cos p₂₂
-            let p30 = (inclination.sin() * p22.sin()
-                + ((ps5 + pl5) * p22.cos()
-                    + (solar_delta_inclination + lunar_delta_inclination)
-                        * inclination.cos()
-                        * p22.sin()))
-            .atan2(
-                inclination.sin() * p22.cos()
-                    + (-(ps5 + pl5) * p22.sin()
+            let p30 = math::atan2(
+                math::sin(inclination) * math::sin(p22)
+                    + ((ps5 + pl5) * math::cos(p22)
                         + (solar_delta_inclination + lunar_delta_inclination)
-                            * inclination.cos()
-                            * p22.cos()),
+                            * math::cos(inclination)
+                            * math::sin(p22)),
+                math::sin(inclination) * math::cos(p22)
+                    + (-(ps5 + pl5) * math::sin(p22)
+                        + (solar_delta_inclination + lunar_delta_inclination)
+                            * math::cos(inclination)
+                            * math::cos(p22)),
             );
 
             // Ω = │ p₃₀ + 2π if p₃₀ + π < p₂₂ rem 2π
@@ -741,7 +760,8 @@ impl propagator::Constants {
                 // ω = │ p₂₃ + (pₛ₄ + pₗ₄) + cos I ((p₂₂ rem 2π) - Ω)
                 //     │ - (δIₛ + δIₗ) (p₂₂ rem 2π) sin I             otherwise
                 p23 + (ps4 + pl4)
-                    + inclination.cos() * (p22 % (2.0 * core::f64::consts::PI) - right_ascension)
+                    + math::cos(inclination)
+                        * (p22 % (2.0 * core::f64::consts::PI) - right_ascension)
                     - (solar_delta_inclination + lunar_delta_inclination)
                         * if afspc_compatibility_mode {
                             #[cfg(feature = "std")]
@@ -755,7 +775,7 @@ impl propagator::Constants {
                         } else {
                             p22 % (2.0 * core::f64::consts::PI)
                         }
-                        * inclination.sin(),
+                        * math::sin(inclination),
             )
         };
 
@@ -775,7 +795,7 @@ impl propagator::Constants {
                 Err(gp::Error::OutOfRangePerturbedEccentricity { eccentricity, t })
             } else {
                 // a = p₂₈ (1 - C₁ t)²
-                let a = p28 * (1.0 - self.c1 * t).powi(2);
+                let a = p28 * math::powi(1.0 - self.c1 * t, 2);
                 Ok((
                     propagator::Orbit {
                         inclination,
@@ -786,41 +806,41 @@ impl propagator::Constants {
                         // M = p₂₉ + (δMₛ + δMₗ) + n₀" k₁ t²
                         mean_anomaly: p29
                             + (solar_delta_mean_motion + lunar_delta_mean_motion)
-                            + self.orbit_0.mean_motion * self.k1 * t.powi(2),
+                            + self.orbit_0.mean_motion * self.k1 * math::powi(t, 2),
 
                         // n = kₑ / a³ᐟ²
-                        mean_motion: self.geopotential.ke / a.powf(1.5),
+                        mean_motion: self.geopotential.ke / math::powf(a, 1.5),
                     },
                     a,
                     //         1 J₃
                     // p₃₂ = - - -- sin I
                     //         2 J₂
-                    -0.5 * (self.geopotential.j3 / self.geopotential.j2) * inclination.sin(),
+                    -0.5 * (self.geopotential.j3 / self.geopotential.j2) * math::sin(inclination),
                     // p₃₃ = 1 - cos²I
-                    1.0 - inclination.cos().powi(2),
+                    1.0 - math::powi(math::cos(inclination), 2),
                     // p₃₄ = 7 cos²I - 1
-                    7.0 * inclination.cos().powi(2) - 1.0,
+                    7.0 * math::powi(math::cos(inclination), 2) - 1.0,
                     //       │   1 J₃       3 + 5 cos I
                     // p₃₅ = │ - - -- sin I ----------- if |1 + cos I| > 1.5 × 10⁻¹²
                     //       │   4 J₂        1 + cos I
                     //       │   1 J₃       3 + 5 cos I
                     //       │ - - -- sin I ----------- otherwise
                     //       │   4 J₂       1.5 × 10⁻¹²
-                    if (1.0 + inclination.cos()).abs() > 1.5e-12 {
+                    if (1.0 + math::cos(inclination)).abs() > 1.5e-12 {
                         -0.25
                             * (self.geopotential.j3 / self.geopotential.j2)
-                            * inclination.sin()
-                            * (3.0 + 5.0 * inclination.cos())
-                            / (1.0 + inclination.cos())
+                            * math::sin(inclination)
+                            * (3.0 + 5.0 * math::cos(inclination))
+                            / (1.0 + math::cos(inclination))
                     } else {
                         -0.25
                             * (self.geopotential.j3 / self.geopotential.j2)
-                            * inclination.sin()
-                            * (3.0 + 5.0 * inclination.cos())
+                            * math::sin(inclination)
+                            * (3.0 + 5.0 * math::cos(inclination))
                             / 1.5e-12
                     },
                     // p₃₆ = 3 cos²I - 1
-                    3.0 * inclination.cos().powi(2) - 1.0,
+                    3.0 * math::powi(math::cos(inclination), 2) - 1.0,
                 ))
             }
         }
